@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Funciones con Intervalos — Plano Cartesiano (Mejorado)</title>
+
+<!-- Plotly y jsPDF -->
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+  :root{
+    --bg:#0f1720;
+    --card:#1f2937;
+    --accent1:#0ea5e9;
+    --accent2:#ef4444;
+    --muted:#94a3b8;
+    --light:#f8fafc;
+  }
+  /* Temas predefinidos (se aplican cambiando la clase del <body {
+  color: #000; --bg:linear-gradient(180deg,#071124,#03040a); --card:#0b1220; --accent1:#0ea5e9; --accent2:#ef4444; --light:#e6f0ff; }
+  body.theme-aesthetic{ --bg:linear-gradient(180deg,#fff7fb,#f3f0ff); --card:#fff; --accent1:#f7a8b8; --accent2:#c7b8ff; --light:#0b1220; --muted:#7b6f82 }
+  body.theme-minimal{ --bg:linear-gradient(180deg,#ffffff,#f3f3f3); --card:#ffffff; --accent1:#111827; --accent2:#6b7280; --light:#0b1220; --muted:#6b7280 }
+  body.theme-moderno{ --bg:linear-gradient(180deg,#f6f7f4,#edf0ea); --card:#ffffff; --accent1:#3b5542; --accent2:#0b5bd7; --light:#071024; --muted:#6b7280 }
+
+  body{
+    margin:0;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color:var(--light);
+    padding:18px;
+  }
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:12px 16px; border-radius:10px; margin-bottom:12px;
+    background:linear-gradient(90deg,var(--accent1),var(--accent2));
+  }
+  header h1{ margin:0; font-size:18px }
+  header .menu{ display:flex; gap:8px; align-items:center }
+  .layout{
+    display:grid;
+    grid-template-columns: 1fr 420px;
+    gap:18px;
+  }
+  .card{ background:var(--card); padding:14px; border-radius:12px; box-shadow: 0 6px 30px rgba(0,0,0,0.5); }
+  label{ display:block; margin-top:8px; color:var(--muted); font-size:13px; }
+  input[type="text"], textarea, select { width:100%; padding:8px 10px; margin-top:6px; border-radius:8px; border: none; font-size:14px; color:#0b1220; }
+  .inline { display:flex; gap:8px; }
+  .inline > * { flex:1; }
+  button{ background: linear-gradient(90deg,var(--accent1),var(--accent2)); border:none; color:white; padding:10px 12px; border-radius:10px; cursor:pointer; font-weight:700; margin-top:10px; }
+  button.ghost{ background:transparent; border:1px solid rgba(255,255,255,0.06); color:var(--light); }
+  #plots { display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:10px; }
+  .plotbox { background:#fff; border-radius:8px; padding:8px; height:260px; }
+  table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
+  th, td { padding:8px; border-bottom:1px solid rgba(255,255,255,0.06); color: #e6eef6; }
+  th { color:var(--light); background: rgba(255,255,255,0.03); text-align:left; }
+  .small { font-size:12px; color:var(--muted); }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .record-list { max-height:300px; overflow:auto; margin-top:8px; }
+  .muted-note { color:var(--muted); font-size:13px; margin-top:6px; }
+  nav.tab{ display:flex; gap:8px; }
+  nav.tab button{ background:transparent; border:none; color:var(--light); padding:8px 10px; border-radius:8px; }
+  .explain { background:rgba(255,255,255,0.03); padding:8px; border-radius:8px; margin-top:6px; color:var(--light); }
+  @media (max-width:980px){ .layout{ grid-template-columns:1fr; } #plots { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body class="theme-gamer">
+
+<header>
+  <h1>Funciones f(x) y g(x) — Intervalos</h1>
+  <div class="menu">
+    <select id="themeSelect" title="Cambiar tema">
+      <option value="gamer">Gamer (azul/rojo/negro)</option>
+      <option value="aesthetic">Aesthetic (rosa pastel / lila)</option>
+      <option value="minimal">Minimalista (blanco/negro/gris)</option>
+      <option value="moderno">Moderno (blanco / verde militar / azul rey)</option>
+    </select>
+    <button class="ghost" onclick="openLogin()" id="loginBtn">Iniciar sesión</button>
+  </div>
+</header>
+
+<nav class="tab card" style="margin-bottom:12px;">
+  <button onclick="showTab('home')">Inicio</button>
+  <button onclick="showTab('calc')">Calculadora</button>
+  <button onclick="showTab('reg')">Registros</button>
+  <button onclick="showTab('users')">Usuarios</button>
+  <button onclick="showTab('admin')">Admin</button>
+</nav>
+
+<div id="home" class="card" style="margin-bottom:12px;">
+  <h3>Bienvenido</h3>
+  <p class="muted-note">Usa la pestaña <strong>Calculadora</strong> para definir funciones e intervalos. Puedes introducir raíces con <code>sqrt(...)</code>, con el símbolo <code>√(...)</code>, o raíces n-ésimas con <code>root(n, expr)</code> — por ejemplo <code>root(3,x+1)</code> (raíz cúbica).</p>
+</div>
+
+<!-- Layout principal -->
+<div id="calc" class="layout" style="display:none;">
+  <!-- IZQUIERDA: Formulario y resultados -->
+  <div class="card">
+    <h3>Entradas: funciones e intervalos</h3>
+
+    <!-- f(x) -->
+    <label>f(x) — Expresión (ej: x^2 + 2*x, sqrt(x), √(x+1), root(3,x))</label>
+    <input id="fx" type="text" placeholder="Ej: 3*x - 2" value="3*x - 2">
+
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <div style="flex:1">
+        <label>Modo intervalo f(x)</label>
+        <select id="modeF">
+          <option value="range">Rango [a,b] con paso</option>
+          <option value="list">Lista explícita de x (coma separada)</option>
+        </select>
+      </div>
+      <div style="flex:1" id="rangeF">
+        <label class="small">a, b, paso</label>
+        <div class="inline">
+          <input id="fa" type="text" placeholder="a" value="-2">
+          <input id="fb" type="text" placeholder="b" value="2">
+          <input id="fstep" type="text" placeholder="paso" value="1">
+        </div>
+      </div>
+      <div style="flex:1; display:none" id="listF">
+        <label class="small">Lista x (ej: -2,-1,0,1,2)</label>
+        <input id="flist" type="text" placeholder="-2,-1,0,1,2">
+      </div>
+    </div>
+
+    <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.04)">
+
+    <!-- g(x) -->
+    <label>g(x) — Expresión</label>
+    <input id="gx" type="text" placeholder="Ej: x^4 - 4" value="x^4 - 4">
+
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <div style="flex:1">
+        <label>Modo intervalo g(x)</label>
+        <select id="modeG">
+          <option value="range">Rango [a,b] con paso</option>
+          <option value="list">Lista explícita de x (coma separada)</option>
+        </select>
+      </div>
+      <div style="flex:1" id="rangeG">
+        <label class="small">a, b, paso</label>
+        <div class="inline">
+          <input id="ga" type="text" placeholder="a" value="-3">
+          <input id="gb" type="text" placeholder="b" value="1">
+          <input id="gstep" type="text" placeholder="paso" value="1">
+        </div>
+      </div>
+      <div style="flex:1; display:none" id="listG">
+        <label class="small">Lista x (ej: -3,-2,-1)</label>
+        <input id="glist" type="text" placeholder="-3,-2,-1,0,1">
+      </div>
+    </div>
+
+    <div class="controls">
+      <button onclick="calcularOperaciones()">Calcular operaciones (tablas)</button>
+      <button class="ghost" onclick="graficarIntervalos()">Ir a: graficar intervalos</button>
+      <button class="ghost" onclick="guardarRegistro()">Guardar registro</button>
+      <button onclick="descargarPDF()" title="Exportar tablas + gráficas">Exportar PDF</button>
+    </div>
+
+    <p class="muted-note">Soportado: operadores <code>+ - * /</code>, potencias con <code>^</code>, funciones: <code>sqrt</code>, <code>√</code>, <code>root(n, x)</code>, <code>sin cos tan asin acos atan log exp abs pow</code>, constantes <code>pi</code>, <code>e</code>.</p>
+
+    <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.04)">
+
+    <h3>Tablas de resultados (solo puntos en intersección de dominios)</h3>
+    <div id="tablasResultado">
+      <p class="small muted-note">Aquí aparecerán los pares ordenados con base en los intervalos definidos.</p>
+    </div>
+  </div>
+
+  <!-- DERECHA: Graficas y registros -->
+  <div class="card">
+    <h3>Gráficas por intervalos</h3>
+    <div id="plots">
+      <div class="plotbox" id="plotF"></div>
+      <div class="plotbox" id="plotG"></div>
+    </div>
+
+    <div style="margin-top:10px;">
+      <label class="small">Opciones de visualización</label>
+      <div style="display:flex;gap:8px;margin-top:6px;">
+        <button class="ghost" onclick="togglePlots()">Mostrar/Ocultar ejes</button>
+        <button class="ghost" onclick="graficarOperacionesEnPlot()">Graficar operaciones (sobrelapadas)</button>
+      </div>
+    </div>
+
+    <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.04)">
+
+    <h3>Registros guardados</h3>
+    <div class="record-list" id="recordList"></div>
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <button class="ghost" onclick="cargarUltimo()">Cargar último</button>
+      <button class="ghost" onclick="limpiarRegistros()">Limpiar registros</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pestañas de registros, usuarios y admin -->
+<div id="reg" class="card" style="display:none;">
+  <h3>Registros</h3>
+  <div id="regContent"></div>
+</div>
+
+<div id="users" class="card" style="display:none;">
+  <h3>Usuarios</h3>
+  <p class="muted-note">Entrar como invitado no requiere contraseña. Puedes registrarte para llevar un nombre de usuario (localStorage).</p>
+  <div style="display:flex;gap:8px;">
+    <input id="newUserName" placeholder="Nombre de usuario (opcional)" />
+    <button onclick="registerUser()">Registrar</button>
+  </div>
+  <div id="userListArea" style="margin-top:12px;"></div>
+</div>
+
+<div id="admin" class="card" style="display:none;">
+  <h3>Admin</h3>
+  <div id="adminArea"></div>
+</div>
+
+<!-- Login modal simple -->
+<div id="loginModal" style="display:none; position:fixed; inset:0; background: rgba(0,0,0,0.6); align-items:center; justify-content:center;">
+  <div style="background:var(--card); padding:14px; border-radius:12px; width:320px;">
+    <h4>Iniciar sesión</h4>
+    <div style="margin-top:8px;"><label>Tipo</label><select id="loginType"><option value="guest">Usuario (sin contraseña)</option><option value="admin">Administrador</option></select></div>
+    <div id="adminPassRow" style="display:none; margin-top:8px;"><label>Contraseña admin</label><input id="adminPass" type="text" placeholder="Contraseña"></div>
+    <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end;"><button class="ghost" onclick="closeLogin()">Cancelar</button><button onclick="doLogin()">Entrar</button></div>
+  </div>
+</div>
+
+<script>
+/* -------------------------
+   Helpers y sanitización mejorada
+   ------------------------- */
+function prepareExpression(expr){
+  if(!expr) return "NaN";
+  expr = String(expr).trim();
+  // permitir símbolo de raíz '√(' -> sqrt(
+  expr = expr.replace(/√\s*\(/g, 'sqrt(');
+  // reemplazar ^ por **
+  expr = expr.replace(/\^/g, '**');
+
+  // Normalizar root(n,x) -> Math.pow(x,1/n)
+  // convertimos root( n , expr ) a Math.pow((expr),(1/n))
+  expr = expr.replace(/\broot\s*\(\s*(\d+)\s*,\s*([^\)]+)\)/gi, function(_, n, inner){
+    return `(Math.pow((${inner.trim()}),(1/${n})))`;
+  });
+
+  // funciones permitidas (sin Math.)
+  const fnMap = ['sin','cos','tan','asin','acos','atan','sqrt','log','exp','abs','pow','floor','ceil','round','max','min'];
+  fnMap.forEach(fn=>{
+    const re = new RegExp('(?<!Math\\.)\\b'+fn+'\\s*\\(','gi');
+    expr = expr.replace(re, 'Math.'+fn+'(');
+  });
+  // permitir ln como log natural
+  expr = expr.replace(/\bln\s*\(/gi, 'Math.log(');
+  // constantes pi y e (solo como palabra separada)
+  expr = expr.replace(/\bpi\b/gi, 'Math.PI');
+  expr = expr.replace(/\be\b/gi, 'Math.E');
+
+  // validar que no existan identificadores inválidos (permitir "x" y "Math")
+  const bad = expr.match(/\b([a-zA-Z_]\w*)\b/g);
+  if(bad){
+    for(const w of bad){
+      if(['x','Math','NaN','Infinity'].includes(w)) continue;
+      // permitido: funciones Math.* ya fueron prefijadas; si aparece otra palabra -> riesgo
+      if(!fnMap.includes(w.toLowerCase()) && !/^Math\./.test(w)){
+        // si es número o parte de Math.* ignore
+        // para no ser demasiado restrictivo, no lanzar excepción aquí; pero bloquearemos palabras como alert, window
+        if(/^(alert|window|document|fetch|eval|require|process|console)$/.test(w)){
+          throw new Error('Expresión contiene identificador no permitido: '+w);
+        }
+      }
+    }
+  }
+  return expr;
+}
+
+function buildFunctionFromExpr(expr){
+  const prepared = prepareExpression(expr);
+  try{
+    const fn = new Function('x', 'return ('+prepared+');');
+    // probar con 0 para errores sintácticos
+    try{ fn(0); }catch(e){}
+    return fn;
+  }catch(e){ throw new Error('No se pudo construir la función. Revisa la sintaxis.'); }
+}
+
+/* -------------------------
+   Parseo de Xs
+   ------------------------- */
+function parseXValuesFor(modePrefix){
+  const mode = document.getElementById(modePrefix === 'f' ? 'modeF' : 'modeG').value;
+  if(mode === 'range'){
+    const a = parseFloat(document.getElementById(modePrefix+'a').value);
+    const b = parseFloat(document.getElementById(modePrefix+'b').value);
+    let step = parseFloat(document.getElementById(modePrefix+'step').value);
+    if(!isFinite(a) || !isFinite(b)) return [];
+    if(!isFinite(step) || step === 0) step = 1;
+    const arr = [];
+    if(step > 0 && a <= b){ for(let x=a;x<=b+1e-9;x=+(x+step).toFixed(10)) arr.push(+x.toFixed(10)); }
+    else if(step < 0 && a >= b){ for(let x=a;x>=b-1e-9;x=+(x+step).toFixed(10)) arr.push(+x.toFixed(10)); }
+    return arr;
+  } else {
+    const raw = document.getElementById(modePrefix+'list').value;
+    if(!raw) return [];
+    const cleaned = raw.replace(/\[|\]/g,'');
+    const parts = cleaned.split(',').map(s=>s.trim()).filter(s=>s.length>0);
+    const arr = [];
+    for(const p of parts){ const n = Number(p); if(!isNaN(n)) arr.push(n); }
+    return Array.from(new Set(arr)).sort((a,b)=>a-b);
+  }
+}
+
+/* -------------------------
+   Cálculo y explicación detallada
+   ------------------------- */
+let lastComputation = null;
+
+function calcularOperaciones(){
+  const fxExpr = document.getElementById('fx').value.trim();
+  const gxExpr = document.getElementById('gx').value.trim();
+  if(!fxExpr || !gxExpr) { alert('Ingresa f(x) y g(x)'); return; }
+  let ffn,gfn;
+  try{ ffn = buildFunctionFromExpr(fxExpr); }catch(e){ alert('Error en f(x): '+e.message); return; }
+  try{ gfn = buildFunctionFromExpr(gxExpr); }catch(e){ alert('Error en g(x): '+e.message); return; }
+
+  const xsF = parseXValuesFor('f');
+  const xsG = parseXValuesFor('g');
+  const setG = new Set(xsG.map(x=>String(x)));
+  const xsCommon = xsF.filter(x=>setG.has(String(x)));
+  const rows = [];
+  xsCommon.forEach(x=>{
+    let fv = NaN, gv = NaN;
+    try{ fv = Number(ffn(x)); }catch(e){ fv = NaN; }
+    try{ gv = Number(gfn(x)); }catch(e){ gv = NaN; }
+    const sum = (isFinite(fv) && isFinite(gv))? fv+gv : NaN;
+    const diff = (isFinite(fv) && isFinite(gv))? fv-gv : NaN;
+    const prod = (isFinite(fv) && isFinite(gv))? fv*gv : NaN;
+    const quot = (isFinite(fv) && isFinite(gv) && gv!==0)? fv/gv : NaN;
+    rows.push({ x, f: fv, g: gv, sum, diff, prod, quot,
+      explain: makeExplanation(fxExpr,gxExpr,x,fv,gv,sum,diff,prod,quot)
+    });
+  });
+
+  lastComputation = { fxExpr, gxExpr, xsF, xsG, xsCommon, rows };
+  renderTables(lastComputation);
+}
+
+function makeExplanation(fxExpr,gxExpr,x,fv,gv,sum,diff,prod,quot){
+  // Retornar un objeto con textos que expliquen paso a paso con sustitución
+  const subsF = fxExpr.replace(/\bx\b/g, `(${x})`);
+  const subsG = gxExpr.replace(/\bx\b/g, `(${x})`);
+  const fmt = v=> (isFinite(v)? parseFloat(v.toFixed(6)) : 'No definido');
+  return {
+    fSub: `${fxExpr} → ${subsF}`,
+    fVal: `f(${x}) = ${fmt(fv)}`,
+    gSub: `${gxExpr} → ${subsG}`,
+    gVal: `g(${x}) = ${fmt(gv)}`,
+    ops: `f+g=${fmt(sum)}, f-g=${fmt(diff)}, f×g=${fmt(prod)}, f÷g=${(isFinite(quot)?fmt(quot):'No definido (división por 0)')}`
+  };
+}
+
+function formatNum(v){ if(!isFinite(v)) return '—'; return (Math.abs(v) < 1e-12 ? 0 : parseFloat(v.toFixed(6))).toString(); }
+
+function renderTables(data){
+  const container = document.getElementById('tablasResultado');
+  if(!data){ container.innerHTML = '<p class="small muted-note">No hay cálculos aún.</p>'; return; }
+  const { fxExpr, gxExpr, xsF, xsG, xsCommon, rows } = data;
+  let html = '';
+  html += `<div><strong>f(x)</strong>: ${escapeHtml(fxExpr)} &nbsp;&nbsp; <span class="small">xs = [${xsF.join(', ')}]</span></div>`;
+  html += `<div><strong>g(x)</strong>: ${escapeHtml(gxExpr)} &nbsp;&nbsp; <span class="small">xs = [${xsG.join(', ')}]</span></div>`;
+  html += `<p class="small muted-note">Se muestran las operaciones en la <strong>intersección</strong> de los intervalos: [${xsCommon.join(', ')}]</p>`;
+
+  html += `<table><thead><tr><th>x</th><th>f(x)</th><th>g(x)</th><th>f+g</th><th>f-g</th><th>f×g</th><th>f÷g</th><th>Cómo se sacó</th></tr></thead><tbody>`;
+  rows.forEach((r,idx)=>{
+    html += `<tr>
+      <td>${r.x}</td>
+      <td>${formatNum(r.f)}</td>
+      <td>${formatNum(r.g)}</td>
+      <td>${formatNum(r.sum)}</td>
+      <td>${formatNum(r.diff)}</td>
+      <td>${formatNum(r.prod)}</td>
+      <td>${formatNum(r.quot)}</td>
+      <td><button class="ghost" onclick="toggleExplain(${idx})">Mostrar</button></td>
+    </tr>`;
+    html += `<tr id="exp-${idx}" style="display:none;"><td colspan="8"><div class="explain">
+      <strong>Sustitución:</strong><br>${escapeHtml(r.explain.fSub)}<br>${escapeHtml(r.explain.fVal)}<br><br>
+      <strong>Sustitución:</strong><br>${escapeHtml(r.explain.gSub)}<br>${escapeHtml(r.explain.gVal)}<br><br>
+      <strong>Operaciones:</strong><br>${escapeHtml(r.explain.ops)}
+    </div></td></tr>`;
+  });
+  html += `</tbody></table>`;
+  container.innerHTML = html;
+}
+
+function toggleExplain(i){ const el = document.getElementById('exp-'+i); if(!el) return; el.style.display = el.style.display==='none'?'table-row':'none'; }
+
+/* -------------------------
+   Graficar intervalos
+   ------------------------- */
+let plotOptions = { showAxes:true };
+function graficarIntervalos(){ if(!lastComputation){ calcularOperaciones(); if(!lastComputation) return; }
+  const data = lastComputation; const ffn = buildFunctionFromExpr(data.fxExpr); const gfn = buildFunctionFromExpr(data.gxExpr);
+  const xsF = data.xsF; const xsG = data.xsG;
+  const ysF = xsF.map(x=>{ try{ const v=ffn(x); return isFinite(Number(v))?Number(v):null;}catch(e){return null;} });
+  const ysG = xsG.map(x=>{ try{ const v=gfn(x); return isFinite(Number(v))?Number(v):null;}catch(e){return null;} });
+
+  Plotly.newPlot('plotF', [{ x: xsF, y: ysF, mode: 'lines+markers', name: 'f(x)', hovertemplate:'x=%{x}<br>f=%{y}<extra></extra>' }], {
+    margin:{t:20,l:40,r:20,b:40}, xaxis:{title:'x', showgrid:true, zeroline:true, visible: plotOptions.showAxes}, yaxis:{title:'y', showgrid:true, zeroline:true, visible: plotOptions.showAxes}, paper_bgcolor:'#ffffff', plot_bgcolor:'#ffffff'
+  }, {responsive:true});
+
+  Plotly.newPlot('plotG', [{ x: xsG, y: ysG, mode: 'lines+markers', name: 'g(x)', hovertemplate:'x=%{x}<br>g=%{y}<extra></extra>' }], {
+    margin:{t:20,l:40,r:20,b:40}, xaxis:{title:'x', showgrid:true, zeroline:true, visible: plotOptions.showAxes}, yaxis:{title:'y', showgrid:true, zeroline:true, visible: plotOptions.showAxes}, paper_bgcolor:'#ffffff', plot_bgcolor:'#ffffff'
+  }, {responsive:true});
+}
+function graficarOperacionesEnPlot(){ if(!lastComputation){ alert('Primero calcula las operaciones'); return; }
+  const ffn = buildFunctionFromExpr(lastComputation.fxExpr); const gfn = buildFunctionFromExpr(lastComputation.gxExpr);
+  const xs = lastComputation.xsCommon; const yF = xs.map(x=>{try{const v=ffn(x); return isFinite(Number(v))?Number(v):null;}catch(e){return null;}});
+  const yG = xs.map(x=>{try{const v=gfn(x); return isFinite(Number(v))?Number(v):null;}catch(e){return null;}});
+  const ySum = xs.map((x,i)=> (isFinite(yF[i]) && isFinite(yG[i]))? yF[i]+yG[i] : null);
+  const yDiff = xs.map((x,i)=> (isFinite(yF[i]) && isFinite(yG[i]))? yF[i]-yG[i] : null);
+  const yProd = xs.map((x,i)=> (isFinite(yF[i]) && isFinite(yG[i]))? yF[i]*yG[i] : null);
+  const yDiv  = xs.map((x,i)=> (isFinite(yF[i]) && isFinite(yG[i]) && yG[i]!==0)? yF[i]/yG[i] : null);
+  const traces = [ {x:xs,y:yF,mode:'lines+markers',name:'f(x)'}, {x:xs,y:yG,mode:'lines+markers',name:'g(x)'}, {x:xs,y:ySum,mode:'lines+markers',name:'f+g'}, {x:xs,y:yDiff,mode:'lines+markers',name:'f-g'}, {x:xs,y:yProd,mode:'lines+markers',name:'f×g'}, {x:xs,y:yDiv,mode:'lines+markers',name:'f÷g'} ];
+  Plotly.newPlot('plotF', traces, { margin:{t:30,l:40,r:20,b:40}, xaxis:{title:'x', showgrid:true, zeroline:true, visible: plotOptions.showAxes}, yaxis:{title:'y', showgrid:true, zeroline:true, visible: plotOptions.showAxes}, paper_bgcolor:'#ffffff', plot_bgcolor:'#ffffff' }, {responsive:true});
+  Plotly.purge('plotG'); document.getElementById('plotG').innerHTML = '<div style="padding:14px;color:#334155">Operaciones graficadas en el panel izquierdo.</div>';
+}
+function togglePlots(){ plotOptions.showAxes = !plotOptions.showAxes; graficarIntervalos(); }
+
+/* -------------------------
+   Registros y usuarios (localStorage)
+   ------------------------- */
+function registrosGuardados(){ return JSON.parse(localStorage.getItem('registrosFunciones_v3') || '[]'); }
+function guardarRegistro(){ if(!lastComputation){ calcularOperaciones(); if(!lastComputation) return; } const recs = registrosGuardados(); const now = new Date().toLocaleString(); const record = { fecha: now, fx: lastComputation.fxExpr, gx: lastComputation.gxExpr, xsF: lastComputation.xsF, xsG: lastComputation.xsG, xsCommon: lastComputation.xsCommon, rows: lastComputation.rows }; recs.push(record); localStorage.setItem('registrosFunciones_v3', JSON.stringify(recs)); renderRecordList(); alert('Registro guardado ✓'); }
+function renderRecordList(){ const list = registrosGuardados(); const container = document.getElementById('recordList'); if(list.length===0){ container.innerHTML = '<div class="small muted-note">No hay registros guardados.</div>'; return; } let html = '<table><thead><tr><th>Fecha</th><th>f(x)</th><th>g(x)</th><th></th></tr></thead><tbody>'; list.slice().reverse().forEach((r,idx)=>{ const i = list.length-1-idx; html += `<tr><td class="small">${r.fecha}</td><td>${escapeHtml(r.fx)}</td><td>${escapeHtml(r.gx)}</td><td><button class="ghost" onclick="cargarRegistro(${i})">Cargar</button> <button class="ghost" onclick="borrarRegistro(${i})">Borrar</button></td></tr>`; }); html += '</tbody></table>'; container.innerHTML = html; }
+function cargarRegistro(i){ const list = registrosGuardados(); if(!list[i]) return; const r = list[i]; document.getElementById('fx').value = r.fx; document.getElementById('gx').value = r.gx; if(Array.isArray(r.xsF) && r.xsF.length<=20){ document.getElementById('modeF').value='list'; document.getElementById('rangeF').style.display='none'; document.getElementById('listF').style.display='block'; document.getElementById('flist').value=r.xsF.join(','); } if(Array.isArray(r.xsG) && r.xsG.length<=20){ document.getElementById('modeG').value='list'; document.getElementById('rangeG').style.display='none'; document.getElementById('listG').style.display='block'; document.getElementById('glist').value=r.xsG.join(','); } calcularOperaciones(); graficarIntervalos(); }
+function borrarRegistro(i){ const list = registrosGuardados(); if(!list[i]) return; if(!confirm('Borrar registro?')) return; list.splice(i,1); localStorage.setItem('registrosFunciones_v3', JSON.stringify(list)); renderRecordList(); }
+function limpiarRegistros(){ if(!confirm('Limpiar todos los registros?')) return; localStorage.removeItem('registrosFunciones_v3'); renderRecordList(); }
+function cargarUltimo(){ const list = registrosGuardados(); if(list.length===0){ alert('No hay registros'); return; } cargarRegistro(list.length-1); }
+
+/* -------------------------
+   Exportar PDF (igual que antes)
+   ------------------------- */
+const { jsPDF } = window.jspdf;
+async function descargarPDF(){ if(!lastComputation){ calcularOperaciones(); if(!lastComputation) return; } const doc = new jsPDF({orientation:'landscape'}); doc.setFontSize(14); doc.text('Resultados: f(x) y g(x) — Intervalos y operaciones',10,12); doc.setFontSize(10); const rows = lastComputation.rows || []; let y=18; doc.text(`f(x): ${lastComputation.fxExpr}`,10,y); y+=6; doc.text(`g(x): ${lastComputation.gxExpr}`,10,y); y+=8; doc.text(`Xs intersección: [${lastComputation.xsCommon.join(', ')}]`,10,y); y+=8; const header=['x','f(x)','g(x)','f+g','f-g','f×g','f÷g']; doc.setFontSize(9); const maxRows=Math.min(rows.length,20); const colW=[20,30,30,30,30,30,30]; let xPos=10; header.forEach((h,i)=>{ doc.text(h,xPos,y); xPos+=colW[i]; }); y+=6; for(let i=0;i<maxRows;i++){ xPos=10; const r=rows[i]; const vals=[r.x, formatNum(r.f), formatNum(r.g), formatNum(r.sum), formatNum(r.diff), formatNum(r.prod), formatNum(r.quot)]; vals.forEach((v,ci)=>{ doc.text(String(v), xPos, y); xPos += colW[ci]; }); y+=6; if(y>150) break; }
+  try{ const imgData = await Plotly.toImage('plotF',{format:'png',width:800,height:360}); doc.addPage(); doc.setFontSize(12); doc.text('Gráfica (panel principal)',10,10); doc.addImage(imgData,'PNG',8,18,280,140); }catch(e){ console.warn('No se pudo exportar imagen plotF',e); }
+  try{ const imgData2 = await Plotly.toImage('plotG',{format:'png',width:800,height:360}); doc.addPage(); doc.text('Gráfica (panel secundario)',10,10); doc.addImage(imgData2,'PNG',8,18,280,140); }catch(e){}
+  doc.save('Funciones_Intervalos_mejorado.pdf'); }
+
+/* -------------------------
+   UI: modos range/list
+   ------------------------- */
+document.getElementById('modeF').addEventListener('change',(e)=>{ if(e.target.value==='range'){ document.getElementById('rangeF').style.display='block'; document.getElementById('listF').style.display='none'; } else { document.getElementById('rangeF').style.display='none'; document.getElementById('listF').style.display='block'; } });
+document.getElementById('modeG').addEventListener('change',(e)=>{ if(e.target.value==='range'){ document.getElementById('rangeG').style.display='block'; document.getElementById('listG').style.display='none'; } else { document.getElementById('rangeG').style.display='none'; document.getElementById('listG').style.display='block'; } });
+
+/* -------------------------
+   Util: escapeHtml
+   ------------------------- */
+function escapeHtml(unsafe){ return String(unsafe).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
+
+/* -------------------------
+   Inicializar UI
+   ------------------------- */
+(function init(){ renderRecordList(); document.getElementById('rangeF').style.display='block'; document.getElementById('listF').style.display='none'; document.getElementById('rangeG').style.display='block'; document.getElementById('listG').style.display='none'; try{ calcularOperaciones(); graficarIntervalos(); }catch(e){}; document.getElementById('themeSelect').addEventListener('change', applyTheme); applyTheme(); // cargar usuarios y admin
+  renderUserList(); renderAdminArea(); document.getElementById('regContent').innerHTML = document.getElementById('recordList').innerHTML;
+})();
+
+function applyTheme(){ const t = document.getElementById('themeSelect').value; document.body.className = 'theme-'+t; }
+
+/* -------------------------
+   Navegación de pestañas
+   ------------------------- */
+function showTab(id){ ['home','calc','reg','users','admin'].forEach(k=> document.getElementById(k).style.display = (k===id)? (k==='calc'?'block':'block') : 'none'); if(id==='reg'){ document.getElementById('regContent').innerHTML = document.getElementById('recordList').innerHTML; } }
+
+/* -------------------------
+   Usuarios simples
+   ------------------------- */
+function userList(){ return JSON.parse(localStorage.getItem('fu_users_v1')||'[]'); }
+function registerUser(){ const name=document.getElementById('newUserName').value.trim(); if(!name){ alert('Escribe un nombre'); return; } const list=userList(); list.push({name,created:new Date().toLocaleString()}); localStorage.setItem('fu_users_v1',JSON.stringify(list)); document.getElementById('newUserName').value=''; renderUserList(); }
+function renderUserList(){ const list=userList(); const area=document.getElementById('userListArea'); if(!area) return; if(list.length===0){ area.innerHTML='<div class="small muted-note">No hay usuarios registrados.</div>'; return; } let html='<table><thead><tr><th>Nombre</th><th>Creado</th></tr></thead><tbody>'; list.forEach(u=> html+=`<tr><td>${escapeHtml(u.name)}</td><td class="small">${u.created}</td></tr>`); html+='</tbody></table>'; area.innerHTML=html; }
+
+/* -------------------------
+   Admin (contraseña simple, cambiar desde admin)
+   ------------------------- */
+function adminPassword(){ return localStorage.getItem('fu_admin_pass') || 'admin123'; }
+function setAdminPassword(p){ localStorage.setItem('fu_admin_pass', p); renderAdminArea(); }
+function openLogin(){ document.getElementById('loginModal').style.display='flex'; document.getElementById('loginType').addEventListener('change',(e)=>{ document.getElementById('adminPassRow').style.display = (e.target.value==='admin')? 'block' : 'none'; }); }
+function closeLogin(){ document.getElementById('loginModal').style.display='none'; }
+function doLogin(){ const type=document.getElementById('loginType').value; if(type==='guest'){ localStorage.setItem('fu_logged','guest'); alert('Entraste como invitado'); document.getElementById('loginModal').style.display='none'; document.getElementById('loginBtn').textContent='Invitado'; } else { const p=document.getElementById('adminPass').value; if(p===adminPassword()){ localStorage.setItem('fu_logged','admin'); alert('Entraste como admin'); document.getElementById('loginModal').style.display='none'; document.getElementById('loginBtn').textContent='Admin'; } else { alert('Contraseña incorrecta'); } } renderAdminArea(); }
+function renderAdminArea(){ const where=document.getElementById('adminArea'); if(!where) return; const who=localStorage.getItem('fu_logged')||'none'; let html=''; if(who!=='admin'){ html += '<p class="muted-note">Debes iniciar sesión como admin para ver opciones administrativas.</p>'; } else { html += '<p class="small">Panel admin</p>'; html += `<div style="display:flex;gap:8px;"><input id="newPassAdmin" placeholder="Nueva contraseña admin" /><button onclick="confirmChangePass()">Cambiar contraseña</button></div>`; html += '<hr><p class="small">Registros guardados</p>'; html += document.getElementById('recordList').innerHTML; } where.innerHTML = html; }
+function confirmChangePass(){ const v=document.getElementById('newPassAdmin').value.trim(); if(!v){ alert('Escribe una contraseña'); return; } setAdminPassword(v); alert('Contraseña actualizada'); }
+
+/* -------------------------
+   Util: escapeHtml already defined
+   ------------------------- */
+</script>
+
+</body>
+</html>
